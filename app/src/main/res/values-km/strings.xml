@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SpendWise</string>
+    <string name="dashboard_title">Thin_Sovuthy</string>
+    <string name="total_spent">ចំណាយសរុបនៅ %1$s</string>
+    <string name="spending_by_category">ការចំណាយតាមប្រភេទ</string>
+    <string name="recent_expenses">ការចំណាយថ្មីៗ</string>
+    <string name="add_expense">បន្ថែមការចំណាយ</string>
+    <string name="delete_expense">លុប</string>
+    <string name="undo">ត្រឡប់ក្រោយ</string>
+    <string name="no_expenses">មិនទាន់មានការចំណាយ</string>
+
+    <string name="amount">ចំនួនទឹកប្រាក់</string>
+    <string name="amount_error">សូមបញ្ចូលចំនួនទឹកប្រាក់ដែលត្រឹមត្រូវ (> 0)</string>
+    <string name="currency">រូបិយប័ណ្ណ</string>
+    <string name="category">ប្រភេទ</string>
+    <string name="remark_optional">កំណត់ចំណាំ (ស្រេចចិត្ត)</string>
+    <string name="add">បន្ថែម</string>
+    <string name="cancel">បោះបង់</string>
+    <string name="switch_language">EN</string>
+</resources>
