@@ -18,4 +18,24 @@
     <string name="add">Add</string>
     <string name="cancel">Cancel</string>
     <string name="switch_language">ខ្មែរ</string>
+    <string name="all">All</string>
+    <string name="total_spent_khr">Total spent (KHR)</string>
+    <string name="expense_detail">Expense Detail</string>
+    <string name="edit_expense">Edit Expense</string>
+    <string name="edit">Edit</string>
+    <string name="save">Save</string>
+    <string name="ok">OK</string>
+    <string name="date">Date</string>
+    <string name="remark">Remark</string>
+    <string name="none">None</string>
+    <string name="back">Back</string>
+    <string name="expense_not_found">Expense not found</string>
+    <string name="delete_confirm_message">Delete this expense?</string>
+    <string name="error_amount_gt_zero">Enter an amount more than 0</string>
+    <string name="error_choose_category">Choose a category</string>
+    <string name="error_remark_max_60">Use 60 characters or fewer</string>
+    <string name="expense_saved">Expense saved</string>
+    <string name="discard_changes_title">Discard changes?</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="discard">Discard</string>
 </resources>

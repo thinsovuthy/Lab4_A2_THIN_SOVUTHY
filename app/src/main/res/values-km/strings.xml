@@ -18,4 +18,24 @@
     <string name="add">បន្ថែម</string>
     <string name="cancel">បោះបង់</string>
     <string name="switch_language">EN</string>
+    <string name="all">ទាំងអស់</string>
+    <string name="total_spent_khr">ចំណាយសរុប (KHR)</string>
+    <string name="expense_detail">ព័ត៌មានលម្អិតការចំណាយ</string>
+    <string name="edit_expense">កែសម្រួលការចំណាយ</string>
+    <string name="edit">កែសម្រួល</string>
+    <string name="save">រក្សាទុក</string>
+    <string name="ok">យល់ព្រម</string>
+    <string name="date">កាលបរិច្ឆេទ</string>
+    <string name="remark">កំណត់ចំណាំ</string>
+    <string name="none">គ្មាន</string>
+    <string name="back">ថយក្រោយ</string>
+    <string name="expense_not_found">រកមិនឃើញការចំណាយ</string>
+    <string name="delete_confirm_message">លុបការចំណាយនេះមែនទេ?</string>
+    <string name="error_amount_gt_zero">សូមបញ្ចូលចំនួនទឹកប្រាក់ធំជាង 0</string>
+    <string name="error_choose_category">ជ្រើសរើសប្រភេទ</string>
+    <string name="error_remark_max_60">ប្រើតួអក្សរ 60 ឬតិចជាងនេះ</string>
+    <string name="expense_saved">បានរក្សាទុកការចំណាយ</string>
+    <string name="discard_changes_title">បោះបង់ការផ្លាស់ប្តូរ?</string>
+    <string name="keep_editing">បន្តកែសម្រួល</string>
+    <string name="discard">បោះបង់</string>
 </resources>

@@ -1,15 +1,19 @@
 package com.example.spendwise
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -17,69 +21,61 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 fun money(amount: Double, currency: String) =
     String.format(Locale.US, "%.2f %s", amount, currency)
 
-// ---------- Whole screen ----------
+fun khrMoney(amountKhr: Double) =
+    String.format(Locale.US, "%,.0f KHR", amountKhr)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     expenses: List<Expense>,
     onAddExpense: () -> Unit,
+    onExpenseClick: (Expense) -> Unit,
     onDeleteExpense: (Expense) -> Unit,
     onUndoDelete: () -> Unit,
     canUndo: Boolean,
     onToggleLanguage: () -> Unit = {}
 ) {
-    val month = expenses.maxOfOrNull { it.date }
-        ?.let { YearMonth.from(it) }
+    var selectedCategory by rememberSaveable { mutableStateOf("All") }
 
-    val monthExpenses = expenses.filter {
-        YearMonth.from(it.date) == month
+    val filteredExpenses: List<Expense> = if (selectedCategory == "All") {
+        expenses
+    } else {
+        expenses.filter { it.category == selectedCategory }
     }
 
-    val total = monthExpenses.sumOf { it.amount }
+    val targetTotalKhr = filteredExpenses.sumOf { it.toKhr() }.toFloat()
+    val animatedTotalKhr by animateFloatAsState(
+        targetValue = targetTotalKhr,
+        animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
+        label = "khr_total"
+    )
 
-    val byCategory = monthExpenses
+    val byCategory = filteredExpenses
         .groupBy { it.category }
-        .mapValues { (_, list) ->
-            list.sumOf { it.amount }
-        }
+        .mapValues { (_, list) -> list.sumOf { it.toKhr() } }
 
-    val recent = expenses.sortedByDescending { it.date }
+    val recent = filteredExpenses.sortedByDescending { it.date }
 
-    val monthLabel = month?.format(
-        DateTimeFormatter.ofPattern("MMMM yyyy")
-    ) ?: ""
-
-    val isEmpty = remember {
-        derivedStateOf { expenses.isEmpty() }
-    }
-
-    // Clean Midnight Slate + Emerald Mint palette
     val isDark = isSystemInDarkTheme()
     val slateStart = if (isDark) Color(0xFF0F172A) else Color(0xFF1E293B)
     val slateEnd = if (isDark) Color(0xFF020617) else Color(0xFF0F172A)
     val emeraldAccent = Color(0xFF10B981)
-    val emeraldPillBg = Color(0x2610B981) // 15% translucent emerald tint
+    val emeraldPillBg = Color(0x2610B981)
 
     Scaffold(
         topBar = {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(slateStart, slateEnd)
-                        )
-                    )
+                    .background(Brush.horizontalGradient(colors = listOf(slateStart, slateEnd)))
             ) {
                 TopAppBar(
                     title = {
@@ -101,9 +97,7 @@ fun DashboardScreen(
                             )
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent
-                    ),
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                     actions = {
                         TextButton(
                             onClick = onToggleLanguage,
@@ -129,45 +123,45 @@ fun DashboardScreen(
                 containerColor = emeraldAccent,
                 contentColor = Color(0xFF022C22)
             ) {
-                Text(
-                    "+",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text("+", fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }
         }
     ) { padding ->
-
         Column(
             modifier = Modifier
                 .padding(padding)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val filterOptions = listOf("All") + expenseCategories
+                items(filterOptions) { option ->
+                    val label = if (option == "All") stringResource(R.string.all) else option
+                    FilterChip(
+                        selected = selectedCategory == option,
+                        onClick = { selectedCategory = option },
+                        label = { Text(label) }
+                    )
+                }
+            }
 
-            TotalCard(
-                total = total,
-                monthLabel = monthLabel
-            )
+            TotalCardKhr(totalKhr = animatedTotalKhr.toDouble())
 
-            CategoryBreakdown(
-                totals = byCategory
-            )
+            CategoryBreakdownKhr(totalsKhr = byCategory)
 
-            if (isEmpty.value) {
+            if (filteredExpenses.isEmpty()) {
                 Text(stringResource(R.string.no_expenses))
             } else {
                 RecentExpensesList(
                     expenses = recent,
+                    onExpenseClick = onExpenseClick,
                     onDeleteExpense = onDeleteExpense,
                     modifier = Modifier.weight(1f)
                 )
             }
 
             if (canUndo) {
-                Button(
-                    onClick = onUndoDelete
-                ) {
+                Button(onClick = onUndoDelete) {
                     Text(stringResource(R.string.undo))
                 }
             }
@@ -175,13 +169,8 @@ fun DashboardScreen(
     }
 }
 
-// ---------- 1. Total ----------
 @Composable
-fun TotalCard(
-    total: Double,
-    monthLabel: String,
-    modifier: Modifier = Modifier
-) {
+fun TotalCardKhr(totalKhr: Double, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -190,182 +179,113 @@ fun TotalCard(
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(
-                stringResource(R.string.total_spent, monthLabel),
+                text = stringResource(R.string.total_spent_khr),
                 style = MaterialTheme.typography.labelLarge
             )
-
             Text(
-                money(total, "USD"),
+                text = khrMoney(totalKhr),
                 style = MaterialTheme.typography.headlineLarge
             )
         }
     }
 }
 
-// ---------- 2. Category view ----------
 @Composable
-fun CategoryBreakdown(
-    totals: Map<String, Double>,
-    modifier: Modifier = Modifier
-) {
-    val max = totals.values.maxOrNull() ?: 1.0
+fun CategoryBreakdownKhr(totalsKhr: Map<String, Double>, modifier: Modifier = Modifier) {
+    val max = totalsKhr.values.maxOrNull() ?: 1.0
 
-    Column(
-        modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            stringResource(R.string.spending_by_category),
+            text = stringResource(R.string.spending_by_category),
             style = MaterialTheme.typography.titleMedium
         )
 
-        totals.entries.sortedByDescending { it.value }
-            .forEach { (category, amount) ->
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
+        totalsKhr.entries.sortedByDescending { it.value }.forEach { (category, amountKhr) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(category, modifier = Modifier.width(100.dp))
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(20.dp)
                 ) {
-                    Text(
-                        category,
-                        modifier = Modifier.width(100.dp)
-                    )
-
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(20.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(
-                                    (amount / max).toFloat()
-                                )
-                                .fillMaxHeight()
-                                .background(
-                                    MaterialTheme.colorScheme.primary,
-                                    RoundedCornerShape(4.dp)
-                                )
-                        )
-                    }
-
-                    Text(
-                        money(amount, "USD"),
-                        modifier = Modifier.width(90.dp),
-                        textAlign = TextAlign.End,
-                        style = MaterialTheme.typography.bodyMedium
+                            .fillMaxWidth((amountKhr / max).toFloat().coerceIn(0f, 1f))
+                            .fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp))
                     )
                 }
+                Text(
+                    text = khrMoney(amountKhr),
+                    modifier = Modifier.width(110.dp),
+                    textAlign = TextAlign.End,
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
+        }
     }
 }
 
-// ---------- 3. Recent list ----------
 @Composable
 fun RecentExpensesList(
     expenses: List<Expense>,
+    onExpenseClick: (Expense) -> Unit,
     onDeleteExpense: (Expense) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier) {
         Text(
-            stringResource(R.string.recent_expenses),
+            text = stringResource(R.string.recent_expenses),
             style = MaterialTheme.typography.titleMedium
         )
-
         Spacer(Modifier.height(8.dp))
-
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(expenses, key = { it.id }) { expense ->
                 ExpenseRow(
                     expense = expense,
-                    onDelete = {
-                        onDeleteExpense(expense)
-                    }
+                    onClick = { onExpenseClick(expense) },
+                    onDelete = { onDeleteExpense(expense) }
                 )
             }
         }
     }
 }
 
-// ---------- ExpenseRow ----------
 @Composable
 fun ExpenseRow(
     expense: Expense,
     modifier: Modifier = Modifier,
+    onClick: () -> Unit = {},
     onDelete: () -> Unit = {}
 ) {
     Card(
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(expense.category, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    expense.category,
-                    style = MaterialTheme.typography.titleMedium
-                )
-
-                Text(
-                    expense.date.format(
-                        DateTimeFormatter.ofPattern("d MMM yyyy")
-                    ),
+                    expense.date.format(DateTimeFormatter.ofPattern("d MMM yyyy")),
                     style = MaterialTheme.typography.bodySmall
                 )
-
                 expense.remark?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    Text(it, style = MaterialTheme.typography.bodySmall)
                 }
             }
-
-            Column(
-                horizontalAlignment = Alignment.End
-            ) {
+            Column(horizontalAlignment = Alignment.End) {
                 Text(
                     money(expense.amount, expense.currency),
                     style = MaterialTheme.typography.titleMedium
                 )
-
-                TextButton(
-                    onClick = onDelete
-                ) {
+                TextButton(onClick = onDelete) {
                     Text(stringResource(R.string.delete_expense))
                 }
             }
         }
-    }
-}
-
-// ---------- Previews ----------
-@Preview(showBackground = true)
-@Composable
-fun ExpenseRowPreview() {
-    MaterialTheme {
-        ExpenseRow(
-            sampleExpenses[0],
-            Modifier.padding(8.dp)
-        )
-    }
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-fun DashboardPreview() {
-    MaterialTheme {
-        DashboardScreen(
-            expenses = sampleExpenses,
-            onAddExpense = {},
-            onDeleteExpense = {},
-            onUndoDelete = {},
-            canUndo = false
-        )
     }
 }
